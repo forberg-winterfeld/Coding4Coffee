@@ -7,7 +7,7 @@ A lightweight, modern .NET 10 and .NET 11 utility library providing strongly-typ
 - ⚙️ **Configuration Management**: Strongly-typed configuration wrapper (`Config<TValue>`) with JSON serialization and optional persistence via `SettingsBase`. Includes specialized handlers for 7 types with custom serialization needs (`CultureInfoConfig`, `DirectoryInfoConfig`, `FileInfoConfig`, `UriConfig`, `IPAddressConfig`, `VersionConfig`, `EncodingConfig`) and implicit cast operators.
 - 🌐 **Dynamic Localization**: Runtime culture switching via `LocalizationManager`, localizable strings (`LocalizableString`) with formatting and fallback values, and automatic culture change notifications.
 - ⚡ **MVVM Commands**: Ready-to-use `ICommand` implementations: `AlwaysExecutableCommand`, `AsyncCommandBase`, `AsyncCommandBase<T>`, `CancelAsyncCommand`, `SetCultureCommand`, and framework-agnostic interfaces for application lifecycle management (`IExitApplicationCommand`, `IRestartApplicationCommand`).
-- 🔁 **Enumerable Extensions**: `ForEach` helpers for synchronous iteration with cancellation support, including an overload that passes the token to each action.
+- 🔁 **Enumerable Extensions**: `ForEach` and `ForEachAsync` helpers for sequential iteration with cancellation support, including overloads that pass the token to each action.
 
 ## Installation
 
@@ -105,6 +105,26 @@ numbers.ForEach(number => Console.WriteLine(number), CancellationToken.None);
 
 Cancellation is observed between iterations and causes `OperationCanceledException` to be thrown. The token-aware overload also lets the action observe cancellation while it is running.
 
+For asynchronous actions, use `ForEachAsync`. It awaits each action before moving to the next item and checks cancellation before each iteration. The token-aware overload passes the token to the action as well:
+
+```csharp
+await numbers.ForEachAsync(async (number, cancellationToken) =>
+{
+    await Task.Delay(100, cancellationToken);
+    Console.WriteLine(number);
+}, CancellationToken.None);
+```
+
+When the asynchronous action does not need the token, use the `Func<T, Task>` overload:
+
+```csharp
+await numbers.ForEachAsync(async number =>
+{
+    await Task.Delay(100);
+    Console.WriteLine(number);
+});
+```
+
 ### 4. Cancelling an asynchronous command
 
 Create a `CancelAsyncCommand` for an `AsyncCommandBase` or `AsyncCommandBase<T>` and bind it to a cancel button:
@@ -145,8 +165,10 @@ Namespace: `Coding4Coffee.Basics.Extensions`
 
 - `ForEach<T>(IEnumerable<T>, Action<T, CancellationToken>, CancellationToken)` - Invokes the action for each item, checking cancellation before each iteration and passing the token to the action.
 - `ForEach<T>(IEnumerable<T>, Action<T>, CancellationToken)` - Invokes the action for each item, checking cancellation before each iteration without passing the token to the action.
+- `ForEachAsync<T>(IEnumerable<T>, Func<T, CancellationToken, Task>, CancellationToken = default)` - Awaits each action in enumeration order, checking cancellation before each iteration and passing the token to the action.
+- `ForEachAsync<T>(IEnumerable<T>, Func<T, Task>, CancellationToken = default)` - Awaits each action in enumeration order, checking cancellation before each iteration without passing the token to the action.
 
-Both overloads are synchronous. If cancellation is requested before an iteration, they throw `OperationCanceledException`; they also throw `ArgumentNullException` if the collection or action is `null`.
+All overloads throw `ArgumentNullException` if the collection or action is `null`. Cancellation is checked when an item is about to be processed; an empty collection therefore completes without throwing, even if the token is already canceled.
 
 ### Localization Management
 
