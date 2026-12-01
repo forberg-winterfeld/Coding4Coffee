@@ -12,11 +12,11 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<LicenseExpression>MIT</LicenseExpression>
 		<AssemblyVersion></AssemblyVersion>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 	</PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Coding4Coffee.Basics\Coding4Coffee.Basics.csproj" />
+	<ProjectReference Include="..\Coding4Coffee.Basics\Coding4Coffee.Basics.csproj" />
   </ItemGroup>
 
   <ItemGroup>
