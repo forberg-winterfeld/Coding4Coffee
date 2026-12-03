@@ -9,11 +9,16 @@
     <PackageTags>configuration;localization;mvvm;commands;dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <LicenseExpression>MIT</LicenseExpression>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MimeKit.Core" Version="5.0.0" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="9.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Coding4Coffee.Basics.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Input;
 
-namespace Coding4Coffee.WinForms.Commands
+namespace Coding4Coffee.Basics.Commands
 {
     /// <summary>
     /// Command to open a file using its associated system application.

@@ -6,8 +6,57 @@ A lightweight, modern .NET 10 and .NET 11 utility library providing strongly-typ
 
 - ⚙️ **Configuration Management**: Strongly-typed configuration wrapper (`Config<TValue>`) with JSON serialization and optional persistence via `SettingsBase`. Includes specialized handlers for 7 types with custom serialization needs (`CultureInfoConfig`, `DirectoryInfoConfig`, `FileInfoConfig`, `UriConfig`, `IPAddressConfig`, `VersionConfig`, `EncodingConfig`) and implicit cast operators.
 - 🌐 **Dynamic Localization**: Runtime culture switching via `LocalizationManager`, localizable strings (`LocalizableString`) with formatting and fallback values, and automatic culture change notifications.
-- ⚡ **MVVM Commands**: Ready-to-use `ICommand` implementations: `AlwaysExecutableCommand`, `AsyncCommandBase`, `AsyncCommandBase<T>`, `CancelAsyncCommand`, `SetCultureCommand`, and framework-agnostic interfaces for application lifecycle management (`IExitApplicationCommand`, `IRestartApplicationCommand`).
+- ⚡ **MVVM Commands**: Ready-to-use `ICommand` implementations: `AlwaysExecutableCommand`, `AsyncCommandBase`, `AsyncCommandBase<T>`, `CancelAsyncCommand`, `OpenFileCommand`, `OpenUrlCommand`, `PrepareEmailCommand`, `SetCultureCommand`, and framework-agnostic interfaces for application lifecycle management (`IExitApplicationCommand`, `IRestartApplicationCommand`).
 - 🔁 **Enumerable Extensions**: `ForEach` and `ForEachAsync` helpers for sequential iteration with cancellation support, including overloads that pass the token to each action.
+
+## Open a File
+
+Use `OpenFileCommand` from `Coding4Coffee.Basics.Commands` to launch a file with its associated system application:
+
+```csharp
+using Coding4Coffee.Basics.Commands;
+
+var openFileCommand = new OpenFileCommand(@"C:\Documents\report.pdf");
+openFileCommand.Execute(null);
+```
+
+The command also accepts a file path as its `ICommand` parameter and supports optional arguments, working directory, and verb.
+
+## Open a URL
+
+Use `OpenUrlCommand` from `Coding4Coffee.Basics.Commands` to open an allowed absolute URI with its associated system application:
+
+```csharp
+using Coding4Coffee.Basics.Commands;
+
+var openUrlCommand = new OpenUrlCommand("https://github.com");
+openUrlCommand.Execute(null);
+```
+
+By default, only `http`, `https`, and `mailto` schemes are allowed. Configure `AllowedSchemes` to change this policy.
+
+## Prepare an Email
+
+`PrepareEmailCommand` creates an `.eml` file with MimeKit and opens it in the application associated with that file type. This provides an alternative to Outlook COM interop for preparing an email for the user to review and edit before sending. The command does not send the email; whether and how the opened message can be edited depends on the associated application and its version or configuration.
+
+```csharp
+using Coding4Coffee.Basics.Commands;
+using MimeKit;
+
+var prepareEmail = new PrepareEmailCommand(
+    toProvider: () => [new MailboxAddress("Recipient", "recipient@example.com")],
+    subjectProvider: () => "Example subject",
+    bodyProvider: () => new TextPart("plain") { Text = "Example message" });
+
+prepareEmail.ExecutionFailed += (_, e) => Console.Error.WriteLine(e.Exception);
+prepareEmail.Execute(null);
+```
+
+Each generated file has a GUID-based name to minimize collisions when commands run close together or a previous file is still in use. The destination directory is created if needed. The command does not delete the files and they can contain sensitive message content and recipient information.
+
+For application-managed cleanup, configure `emailSaveFolder` as a dedicated directory and clean it when the application closes, accounting for files still open or locked by the mail client. Otherwise, the default is `Path.GetTempPath()` and cleanup can be left to the operating system; Windows does not guarantee when or whether a particular temporary file will be removed.
+
+The optional address, subject and body providers are evaluated on each execution. Without a subject or body provider, the defaults are `Email subject` and the plain-text `Email body`; address lists default to empty. The `Executed` event signals that the file was launched, not that it was sent. Preparation or launch errors are reported through `ExecutionFailed`; if there is no subscriber, the exception is rethrown. Exceptions from the optional `CanExecute` predicate propagate directly.
 
 ## Installation
 

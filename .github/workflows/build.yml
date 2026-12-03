@@ -26,6 +26,9 @@ jobs:
             11.0.x
 
       - name: Run Basics tests
+        env:
+          TEMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: dotnet test Coding4Coffee.Basics.Tests/Coding4Coffee.Basics.Tests.csproj --configuration Release
 
       - name: Read package version from tag

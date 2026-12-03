@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Input;
 
-namespace Coding4Coffee.WinForms.Commands
+namespace Coding4Coffee.Basics.Commands
 {
     /// <summary>
     /// Command to open a URL or URI in the default web browser or associated system application.

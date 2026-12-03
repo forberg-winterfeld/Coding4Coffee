@@ -1,8 +1,8 @@
-using Coding4Coffee.WinForms.Commands;
+using Coding4Coffee.Basics.Commands;
 using System.Diagnostics;
 using Xunit;
 
-namespace Coding4Coffee.WinForms.Tests.Commands
+namespace Coding4Coffee.Basics.Tests.Commands
 {
     public class OpenFileCommandTests
     {

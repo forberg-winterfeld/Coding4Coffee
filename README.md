@@ -8,7 +8,7 @@ A comprehensive .NET 10 and .NET 11 suite of libraries for building modern, loca
 A lightweight, modern .NET 10 and .NET 11 utility library providing:
 - **Configuration Management**: Strongly-typed configuration wrapper with JSON serialization and optional persistence
 - **Dynamic Localization**: Runtime culture switching with automatic UI updates
-- **MVVM Commands**: Ready-to-use `ICommand` implementations
+- **MVVM Commands**: Ready-to-use `ICommand` implementations, including `OpenFileCommand` and `OpenUrlCommand`
 
 **Install via NuGet:**
 ```bash
@@ -20,6 +20,7 @@ A modern Windows Forms library extending standard controls with:
 - **Localizable Controls**: 45 localizable WinForms controls (Forms, Buttons, TextBoxes, DataGridViews, MenuStrips, ToolStrips, Dialogs, etc.)
 - **Command-Enabled Controls**: Bind `ICommand` implementations to standard WinForms controls
 - **Form Commands**: Reusable commands for managing modeless forms
+- **Clipboard Commands**: Copy data to and read data from the Windows Clipboard
 - **UI Configuration**: Specialized serialization for WinForms types (Colors, Fonts, Icons, Images)
 
 **Install via NuGet:**
@@ -78,6 +79,7 @@ public class MainForm : LocalizableForm
 
 ### Command Binding
 ```csharp
+using Coding4Coffee.Basics.Commands;
 using Coding4Coffee.WinForms.Commands;
 
 // Bind an ICommand to Button or ToolStripMenuItem

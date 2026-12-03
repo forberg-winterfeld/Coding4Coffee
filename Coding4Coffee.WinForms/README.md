@@ -537,35 +537,48 @@ copySelectedCommand.Copied += (_, e) => ShowNotification($"Copied: {e.Text}");
 
 ---
 
-#### OpenUrlCommand
-**Purpose:** Opens a URL in the default web browser or associated system application.
+#### PasteFromClipboardCommand
+**Purpose:** Reads clipboard data and makes it available to paste handlers.
 
 **Usage:**
 ```csharp
-// Static URL
-var helpCommand = new OpenUrlCommand("https://coding4coffee.dev/docs");
-helpButton.BindCommand(helpCommand);
-
-// Parameter-driven
-var openUrlCommand = new OpenUrlCommand();
-openUrlCommand.Execute("https://github.com");
+var pasteCommand = new PasteFromClipboardCommand();
+pasteCommand.Pasted += (_, data) =>
+{
+    if (data.GetDataPresent(DataFormats.UnicodeText))
+        textBox.Text = data.GetData(DataFormats.UnicodeText) as string ?? string.Empty;
+};
+pasteButton.BindCommand(pasteCommand);
 ```
 
-**Characteristics:**
-- Security: Only predefined URI schemes (http, https, mailto) allowed
-- Customizable: `AllowedSchemes` property
-- `LastOpenedUri` property for auditing/logging
+The `Pasted` event provides the clipboard `IDataObject`, allowing handlers to retrieve text, files, images, or other available formats. `LastPastedData` exposes the most recent clipboard data object.
 
 ---
 
 #### OpenFileCommand
-**Purpose:** Opens a file with the default system application.
+**Purpose:** Opens a file with the default system application. This command is provided by `Coding4Coffee.Basics.Commands` in the `Coding4Coffee.Basics` package.
 
 **Usage:**
 ```csharp
+using Coding4Coffee.Basics.Commands;
+
 var openFileCommand = new OpenFileCommand("C:\\Documents\\report.pdf");
 openFileButton.BindCommand(openFileCommand);
 ```
+
+---
+
+#### OpenUrlCommand
+**Purpose:** Opens an allowed URL with its associated system application. This command is provided by `Coding4Coffee.Basics.Commands` in the `Coding4Coffee.Basics` package.
+
+```csharp
+using Coding4Coffee.Basics.Commands;
+
+var openUrlCommand = new OpenUrlCommand("https://github.com");
+openUrlButton.BindCommand(openUrlCommand);
+```
+
+Only `http`, `https`, and `mailto` schemes are allowed by default; `AllowedSchemes` can be configured to change this.
 
 ---
 

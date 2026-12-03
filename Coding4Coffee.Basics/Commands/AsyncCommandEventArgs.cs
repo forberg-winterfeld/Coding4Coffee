@@ -3,26 +3,12 @@ namespace Coding4Coffee.Basics.Commands
     /// <summary>
     /// Provides data for the AsyncCommandBase execution error event.
     /// </summary>
-    public class AsyncCommandErrorEventArgs(Exception exception, object? parameter) : EventArgs
+    public class AsyncCommandErrorEventArgs(Exception exception, object? parameter) : CommandErrorEventArgs(exception)
     {
-        /// <summary>
-        /// Gets the exception that occurred during command execution.
-        /// </summary>
-        public Exception Exception { get; } = exception ?? throw new ArgumentNullException(nameof(exception));
-
         /// <summary>
         /// Gets the parameter that was passed to the command when execution failed.
         /// </summary>
         public object? Parameter { get; } = parameter;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether the exception has been handled by the subscriber.
-        /// </summary>
-        /// <remarks>
-        /// Defaults to <see langword="false"/>. This flag is available to subscribers and custom error handlers;
-        /// <see cref="AsyncCommandBase"/> does not inspect it.
-        /// </remarks>
-        public bool Handled { get; set; }
     }
 
     /// <summary>
