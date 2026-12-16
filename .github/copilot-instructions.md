@@ -58,6 +58,9 @@ Coding4Coffee.WinForms style guidelines for command-support controls:
    - Actively initialize, do not use lazy loading
    - Initialize timers and event handlers immediately
 
+## Recurring Questions
+Before asking about project-specific decisions, check `.github/copilot-answers.md` and use any relevant confirmed answers. Ask only when no applicable answer is recorded or clarification is still needed.
+
 ## General Coding Preferences
 - All comments must be in English
 - Prefer null propagation operator (?.) over null checks
