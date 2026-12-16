@@ -8,8 +8,13 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageTags>configuration;localization;mvvm;commands;dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <LicenseExpression>MIT</LicenseExpression>
-    <Version>2.4.0</Version>
+    <PackageProjectUrl>https://github.com/forberg-winterfeld/Coding4Coffee</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/forberg-winterfeld/Coding4Coffee</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <Authors>Marco Forberg-Winterfeld</Authors>
+    <PackageDescription>Reusable configuration, localization, and MVVM commands for .NET applications.</PackageDescription>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version>2.5.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

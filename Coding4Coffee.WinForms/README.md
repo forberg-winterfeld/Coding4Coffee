@@ -7,6 +7,7 @@ A modern Windows Forms library for .NET 10 and .NET 11 providing localizable UI 
 - 🎨 **Localizable WinForms Controls**: Built-in dynamic localization support for 45 controls including `LocalizableForm`, `LocalizableButton`, `LocalizableLabel`, `LocalizableTextBox`, `LocalizableCheckBox`, `LocalizableRadioButton`, `LocalizableComboBox`, `LocalizableListBox`, `LocalizableCheckedListBox`, `LocalizableDataGridView`, `LocalizableGroupBox`, `LocalizableMenuStrip`, `LocalizableContextMenuStrip`, `LocalizableStatusStrip`, `LocalizableToolStrip`, and more.
 - ⚡ **Command-Enabled Controls**: Binds `ICommand` implementations to WinForms controls, including `LocalizableButtonWithCommandSupport` and `NumericUpDownWithCommandSupport`.
 - 🚪 **Form Commands**: Reusable commands to open modeless forms with lifetime & activate management (`OpenFormCommand<TForm>`) and close forms (`CloseFormCommand`).
+- 🟢 **Control State Commands**: `EnableControlsCommand` and `DisableControlsCommand` update the `Enabled` state of a supplied set of controls.
 - 🎯 **WinForms Configuration**: Specialized configs for UI types with custom serialization (`ColorConfig`, `FontConfig`, `IconConfig`, `ImageConfig` via `WinFormsConfigFactory`), while standard types (`Point`, `Size`, `FormWindowState`) are supported directly through `ConfigFactory.GetConfig<T>()`.
 
 ## Installation
@@ -361,9 +362,29 @@ The library provides localizable versions of 45 major WinForms controls:
 - `CloseFormCommand` - Closes a form
 - `ShowContextHelpCommand` - Shows context help for a control
 
+### Control State Commands
+- `EnableControlsCommand` - Enables the supplied controls
+- `DisableControlsCommand` - Disables the supplied controls
+
 ## Commands Reference
 
 Comprehensive documentation for all available commands in Coding4Coffee.WinForms:
+
+### Control State
+
+`EnableControlsCommand` and `DisableControlsCommand` update the `Enabled` property of each supplied control. Both commands take a snapshot of the `params` array at construction time, throw `ArgumentNullException` if the array itself is null, and throw `ArgumentException` if an entry is null. Do not modify the array concurrently while constructing a command.
+
+Call `Execute`, including its event-handler overload, on the owning UI thread of all supplied controls. A control remains effectively disabled while its parent is disabled.
+
+```csharp
+var enableCommand = new EnableControlsCommand(saveButton, cancelButton);
+var disableCommand = new DisableControlsCommand(saveButton, cancelButton);
+
+enableCommand.Execute(null);
+disableCommand.Execute(null);
+```
+
+From a background thread, use `await enableCommand.ExecuteAsync(form);` or `await disableCommand.ExecuteAsync(form);`. The dispatcher (`form` in this example) must have a created handle and a running message loop and remain usable until the task completes. All supplied controls must belong to its UI thread; the commands do not verify this. Await the task to observe completion and errors. The updates are not atomic: an exception can leave earlier controls already changed.
 
 ### Form Management
 

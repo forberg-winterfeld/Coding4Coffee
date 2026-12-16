@@ -10,9 +10,14 @@
 	<GenerateDocumentationFile>true</GenerateDocumentationFile>
 	<PackageTags>winforms;windows-forms;localization;mvvm;commands;data-binding</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<LicenseExpression>MIT</LicenseExpression>
+		<PackageProjectUrl>https://github.com/forberg-winterfeld/Coding4Coffee</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/forberg-winterfeld/Coding4Coffee</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<Authors>Marco Forberg-Winterfeld</Authors>
+		<PackageDescription>Localizable Windows Forms controls, command support, and configuration utilities for .NET applications.</PackageDescription>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<AssemblyVersion></AssemblyVersion>
-		<Version>2.4.0</Version>
+		<Version>2.5.0</Version>
 	</PropertyGroup>
 
   <ItemGroup>
