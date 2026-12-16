@@ -9,6 +9,7 @@ Coding4Coffee is a comprehensive .NET 10 suite for building modern, localizable 
 3. Use primary constructors (C# 12+) when appropriate
 4. Omit curly braces for single-statement if blocks (both success and error cases)
 5. Follow field and property naming conventions (observe existing patterns)
+6. Place a blank line before a return statement when it follows another statement
 
 ## Command Support Controls Guidelines
 Coding4Coffee.WinForms style guidelines for command-support controls:

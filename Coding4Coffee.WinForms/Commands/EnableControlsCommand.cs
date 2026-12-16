@@ -21,6 +21,12 @@ namespace Coding4Coffee.WinForms.Commands
     /// <remarks>The supplied array is copied when the command is created.</remarks>
     public class EnableControlsCommand(params Control[] controls) : AlwaysExecutableCommand
     {
+        /// <summary>
+        /// Gets the default control used to dispatch asynchronous execution to the UI thread.
+        /// </summary>
+        /// <remarks>An explicit dispatcher passed to <see cref="ExecuteAsync(Control)"/> takes precedence.</remarks>
+        public Control? Dispatcher { get; init; }
+
         private readonly IReadOnlyList<Control> _controls = ControlCommandHelper.CopyAndValidate(controls);
 
         /// <summary>
@@ -36,18 +42,41 @@ namespace Coding4Coffee.WinForms.Commands
         /// <summary>
         /// Dispatches the command to the UI thread associated with the specified control.
         /// </summary>
-        /// <param name="dispatcher">A control owned by the UI thread of all supplied controls.</param>
+        /// <param name="dispatcher">A control owned by the UI thread of all supplied controls, or <see langword="null"/> to use <see cref="Dispatcher"/>.</param>
         /// <returns>A task that completes after the controls have been updated.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="dispatcher"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentNullException">Thrown when both <paramref name="dispatcher"/> and <see cref="Dispatcher"/> are <see langword="null"/>.</exception>
         /// <remarks>
+        /// An explicit dispatcher takes precedence over <see cref="Dispatcher"/>.
         /// The dispatcher must have a created handle and a running message loop and must remain usable until the task completes.
         /// All supplied controls must belong to its UI thread; this requirement is not checked by the command.
         /// Exceptions raised during the update are propagated through the returned task.
         /// </remarks>
-        public Task ExecuteAsync(Control dispatcher)
+        /// <exception cref="ObjectDisposedException">Thrown when the dispatcher is disposed or disposing.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the dispatcher's handle has not been created.</exception>
+        public Task ExecuteAsync(Control? dispatcher = null)
+            => ExecuteAsync(dispatcher, CancellationToken.None);
+
+        /// <summary>
+        /// Dispatches the command to the UI thread, with support for cancellation.
+        /// </summary>
+        /// <param name="dispatcher">The dispatcher, or <see langword="null"/> to use <see cref="Dispatcher"/>.</param>
+        /// <param name="cancellationToken">A token cancelled when execution should no longer be awaited.</param>
+        /// <returns>A task representing the dispatch and update.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when neither dispatcher is supplied.</exception>
+        /// <exception cref="ObjectDisposedException">Thrown when the dispatcher is disposed or disposing.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the dispatcher's handle has not been created.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when cancellation is requested.</exception>
+        /// <remarks>
+        /// Cancel the token when the dispatcher closes or its handle is destroyed, so an outstanding call does not wait indefinitely.
+        /// Cancellation may complete the task while an update is already running; updates are not atomic and are not rolled back.
+        /// The dispatcher must belong to the UI thread of all supplied controls and have a running message loop.
+        /// </remarks>
+        public Task ExecuteAsync(Control? dispatcher, CancellationToken cancellationToken)
         {
+            dispatcher ??= Dispatcher;
             ArgumentNullException.ThrowIfNull(dispatcher);
-            return dispatcher.InvokeAsync(() => Execute(null));
+
+            return ControlCommandHelper.ExecuteAsync(dispatcher, () => Execute(null), cancellationToken);
         }
 
         /// <summary>

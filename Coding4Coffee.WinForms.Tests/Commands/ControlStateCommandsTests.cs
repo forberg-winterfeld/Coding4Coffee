@@ -159,6 +159,30 @@ namespace Coding4Coffee.WinForms.Tests.Commands
             Assert.Equal("dispatcher", exception.ParamName);
         }
 
+        [Fact]
+        public async Task EnableControlsCommand_ExecuteAsync_WithoutDispatcher_ThrowsArgumentNullException()
+        {
+            using var control = new Control { Enabled = false };
+            var command = new EnableControlsCommand(control);
+
+            var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => command.ExecuteAsync());
+
+            Assert.Equal("dispatcher", exception.ParamName);
+            Assert.False(control.Enabled);
+        }
+
+        [Fact]
+        public async Task EnableControlsCommand_ExecuteAsync_DefaultDispatcherWithoutHandle_ThrowsInvalidOperationException()
+        {
+            using var dispatcher = new Control();
+            using var control = new Control { Enabled = false };
+            var command = new EnableControlsCommand(control) { Dispatcher = dispatcher };
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => command.ExecuteAsync());
+
+            Assert.False(control.Enabled);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -177,6 +201,173 @@ namespace Coding4Coffee.WinForms.Tests.Commands
                     await disableCommand.ExecuteAsync(dispatcher);
             });
             Assert.Equal(!enable, control.Enabled);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExecuteAsync_DisposedDispatcher_ThrowsObjectDisposedException(bool enable)
+        {
+            var dispatcher = new Control();
+            dispatcher.Dispose();
+            using var control = new Control { Enabled = !enable };
+            var enableCommand = new EnableControlsCommand(control) { Dispatcher = dispatcher };
+            var disableCommand = new DisableControlsCommand(control) { Dispatcher = dispatcher };
+
+            await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+                enable ? enableCommand.ExecuteAsync() : disableCommand.ExecuteAsync());
+
+            Assert.Equal(!enable, control.Enabled);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExecuteAsync_DisposingDispatcher_ThrowsObjectDisposedException(bool enable)
+        {
+            using var dispatcher = new Control();
+            using var control = new Control { Enabled = !enable };
+            var enableCommand = new EnableControlsCommand(control) { Dispatcher = dispatcher };
+            var disableCommand = new DisableControlsCommand(control) { Dispatcher = dispatcher };
+            Task? operation = null;
+            bool wasDisposing = false;
+            dispatcher.HandleDestroyed += (_, _) =>
+            {
+                wasDisposing = dispatcher.Disposing;
+                operation = enable ? enableCommand.ExecuteAsync() : disableCommand.ExecuteAsync();
+            };
+            _ = dispatcher.Handle;
+
+            dispatcher.Dispose();
+
+            Assert.True(wasDisposing);
+            Assert.NotNull(operation);
+            await Assert.ThrowsAsync<ObjectDisposedException>(() => operation);
+            Assert.Equal(!enable, control.Enabled);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExecuteAsync_AlreadyCancelled_DoesNotChangeControls(bool enable)
+        {
+            using var dispatcher = new Control();
+            using var control = new Control { Enabled = !enable };
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+            var enableCommand = new EnableControlsCommand(control) { Dispatcher = dispatcher };
+            var disableCommand = new DisableControlsCommand(control) { Dispatcher = dispatcher };
+
+            var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                enable ? enableCommand.ExecuteAsync(null, cancellation.Token) : disableCommand.ExecuteAsync(null, cancellation.Token));
+
+            Assert.Equal(cancellation.Token, exception.CancellationToken);
+            Assert.Equal(!enable, control.Enabled);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExecuteAsync_CancelledAfterDispatcherIsDisposed_CompletesWithoutChangingControls(bool enable)
+        {
+            var completion = new TaskCompletionSource<(Task Operation, bool Enabled)>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var cancellation = new CancellationTokenSource();
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    using var form = new Form();
+                    using var control = new Control { Enabled = !enable };
+                    form.Shown += (_, _) =>
+                    {
+                        try
+                        {
+                            var enableCommand = new EnableControlsCommand(control) { Dispatcher = form };
+                            var disableCommand = new DisableControlsCommand(control) { Dispatcher = form };
+                            var operation = enable
+                                ? enableCommand.ExecuteAsync(null, cancellation.Token)
+                                : disableCommand.ExecuteAsync(null, cancellation.Token);
+
+                            form.Dispose();
+                            cancellation.Cancel();
+                            completion.TrySetResult((operation, control.Enabled));
+                        }
+                        catch (Exception ex)
+                        {
+                            completion.TrySetException(ex);
+                            form.Close();
+                        }
+                    };
+                    Application.Run(form);
+                }
+                catch (Exception ex)
+                {
+                    completion.TrySetException(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+
+            var result = await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => result.Operation.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(cancellation.Token, exception.CancellationToken);
+            Assert.Equal(!enable, result.Enabled);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExecuteAsync_CancelledWhileQueued_DoesNotChangeControls(bool enable)
+        {
+            var completion = new TaskCompletionSource<(Task Operation, bool Enabled)>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var cancellation = new CancellationTokenSource();
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    using var form = new Form();
+                    using var control = new Control { Enabled = !enable };
+                    form.Shown += (_, _) =>
+                    {
+                        try
+                        {
+                            var enableCommand = new EnableControlsCommand(control) { Dispatcher = form };
+                            var disableCommand = new DisableControlsCommand(control) { Dispatcher = form };
+                            var operation = enable
+                                ? enableCommand.ExecuteAsync(null, cancellation.Token)
+                                : disableCommand.ExecuteAsync(null, cancellation.Token);
+
+                            cancellation.Cancel();
+                            form.BeginInvoke((Action)(() =>
+                            {
+                                completion.TrySetResult((operation, control.Enabled));
+                                form.Close();
+                            }));
+                        }
+                        catch (Exception ex)
+                        {
+                            completion.TrySetException(ex);
+                            form.Close();
+                        }
+                    };
+                    Application.Run(form);
+                }
+                catch (Exception ex)
+                {
+                    completion.TrySetException(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+
+            var result = await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => result.Operation.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(cancellation.Token, exception.CancellationToken);
+            Assert.Equal(!enable, result.Enabled);
         }
 
         [Theory]
@@ -201,14 +392,15 @@ namespace Coding4Coffee.WinForms.Tests.Commands
                             control.EnabledChanged += (_, _) => eventThread = Environment.CurrentManagedThreadId;
                             var enableCommand = new EnableControlsCommand(control);
                             var disableCommand = new DisableControlsCommand(control);
+                            using var cancellation = new CancellationTokenSource();
 
                             await Task.Run(async () =>
                             {
                                 Assert.NotEqual(uiThread, Environment.CurrentManagedThreadId);
                                 if (enable)
-                                    await enableCommand.ExecuteAsync(form);
+                                    await enableCommand.ExecuteAsync(form, cancellation.Token);
                                 else
-                                    await disableCommand.ExecuteAsync(form);
+                                    await disableCommand.ExecuteAsync(form, cancellation.Token);
                             });
 
                             Assert.Equal(enable, control.Enabled);
@@ -219,6 +411,77 @@ namespace Coding4Coffee.WinForms.Tests.Commands
                             var actual = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                                 enable ? disableCommand.ExecuteAsync(form) : enableCommand.ExecuteAsync(form));
                             Assert.Same(expected, actual);
+                            completion.TrySetResult();
+                        }
+                        catch (Exception ex)
+                        {
+                            completion.TrySetException(ex);
+                        }
+                        finally
+                        {
+                            form.Close();
+                        }
+                    };
+                    Application.Run(form);
+                }
+                catch (Exception ex)
+                {
+                    completion.TrySetException(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task EnableControlsCommand_ExecuteAsync_SelectsDispatcherAndEnablesControlsOnUiThread(int dispatcherMode)
+        {
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    using var form = new Form();
+                    using var unusedDispatcher = new Control();
+                    using var firstControl = new Button { Enabled = false };
+                    using var secondControl = new Button { Enabled = false };
+                    form.Controls.Add(firstControl);
+                    form.Controls.Add(secondControl);
+                    form.Shown += async (_, _) =>
+                    {
+                        try
+                        {
+                            int uiThread = Environment.CurrentManagedThreadId;
+                            int firstEventThread = 0;
+                            int secondEventThread = 0;
+                            firstControl.EnabledChanged += (_, _) => firstEventThread = Environment.CurrentManagedThreadId;
+                            secondControl.EnabledChanged += (_, _) => secondEventThread = Environment.CurrentManagedThreadId;
+                            var command = new EnableControlsCommand(firstControl, secondControl)
+                            {
+                                Dispatcher = dispatcherMode == 2 ? unusedDispatcher : form
+                            };
+
+                            await Task.Run(async () =>
+                            {
+                                Assert.NotEqual(uiThread, Environment.CurrentManagedThreadId);
+                                if (dispatcherMode == 0)
+                                    await command.ExecuteAsync();
+                                else if (dispatcherMode == 1)
+                                    await command.ExecuteAsync(null);
+                                else
+                                    await command.ExecuteAsync(form);
+                            });
+
+                            Assert.True(firstControl.Enabled);
+                            Assert.True(secondControl.Enabled);
+                            Assert.Equal(uiThread, firstEventThread);
+                            Assert.Equal(uiThread, secondEventThread);
                             completion.TrySetResult();
                         }
                         catch (Exception ex)

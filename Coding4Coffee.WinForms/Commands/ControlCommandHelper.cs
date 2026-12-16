@@ -13,5 +13,27 @@ namespace Coding4Coffee.WinForms.Commands
 
             return copy;
         }
+
+        internal static async Task ExecuteAsync(Control dispatcher, Action action, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(dispatcher);
+            cancellationToken.ThrowIfCancellationRequested();
+            ObjectDisposedException.ThrowIf(dispatcher.IsDisposed || dispatcher.Disposing, dispatcher);
+
+            var executed = false;
+            await dispatcher.InvokeAsync(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ObjectDisposedException.ThrowIf(dispatcher.IsDisposed || dispatcher.Disposing, dispatcher);
+                Volatile.Write(ref executed, true);
+                action();
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (!Volatile.Read(ref executed))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("The dispatched action did not execute.");
+            }
+        }
     }
 }

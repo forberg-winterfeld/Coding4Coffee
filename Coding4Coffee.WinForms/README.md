@@ -386,6 +386,10 @@ disableCommand.Execute(null);
 
 From a background thread, use `await enableCommand.ExecuteAsync(form);` or `await disableCommand.ExecuteAsync(form);`. The dispatcher (`form` in this example) must have a created handle and a running message loop and remain usable until the task completes. All supplied controls must belong to its UI thread; the commands do not verify this. Await the task to observe completion and errors. The updates are not atomic: an exception can leave earlier controls already changed.
 
+For either command, you can instead set `Dispatcher` in the object initializer and call `ExecuteAsync()` without an argument. An explicitly supplied dispatcher takes precedence; if neither is supplied, `ExecuteAsync` throws `ArgumentNullException`. A dispatcher that is already disposing or disposed is rejected with `ObjectDisposedException`; an absent handle results in `InvalidOperationException`.
+
+Pass a cancellation token with `await enableCommand.ExecuteAsync(null, cancellationToken);` to use the configured dispatcher, or provide an explicit dispatcher as the first argument. Cancel the token when the form closes or its handle is destroyed: otherwise an operation queued during shutdown may never complete. A state check cannot eliminate races with disposal. Cancellation can complete the task while an update has already started; it does not roll back changes or guarantee that no further updates occur.
+
 ### Form Management
 
 #### CloseFormCommand
