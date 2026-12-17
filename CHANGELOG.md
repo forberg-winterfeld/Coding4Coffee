@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The Basics release is prepared as version 2.4.1; WinForms remains at version 2.5.0.
+
+### Added
+- WinForms: `EnableControlsCommand` and `DisableControlsCommand` for enabling or disabling multiple controls, with synchronous and UI-thread-dispatched asynchronous execution.
+- WinForms: Configurable default dispatcher, optional cancellation, and explicit error reporting for asynchronous control state commands.
+- WinForms: Tests and documentation covering control state commands, dispatcher selection, cancellation, and dispatcher lifetime.
+
+### Changed
+- Basics and WinForms: Updated NuGet package metadata, including repository information, authors, descriptions, and the MIT license expression.
+- Copilot: Documented recurring project decisions, package versioning policy, and return statement formatting.
+
+## Earlier entries (release not recorded)
+
+These entries were already present before version 2.4.0; their release versions have not been recorded here.
+
 ### Added
 - 21 command-enabled control types with intelligent parameter fallback
   - 3 standard desktop controls (DateTimePicker, NumericUpDown, TrackBar)
@@ -36,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redundant ToolStrip command-support wrappers (Button, DropDownButton, StatusLabel, Label)
 - Non-localizable TabControlWithCommandSupport (replaced by LocalizableTabControlWithCommandSupport)
 
-## [1.0.0] - 2026-10-07
+## 1.0.0 - 2026-10-07
 
 ### Added
 - Initial release of Coding4Coffee libraries
@@ -55,5 +70,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No custom unsafe blocks allowed
 - Comprehensive code review checklist for security
 
-[Unreleased]: https://github.com/nolanrasinjaria/Coding4Coffee/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/nolanrasinjaria/Coding4Coffee/releases/tag/v1.0.0
+[Unreleased]: https://github.com/forberg-winterfeld/Coding4Coffee/compare/basics-v2.4.0...HEAD

@@ -41,8 +41,22 @@ jobs:
           fi
           echo "PACKAGE_VERSION=$package_version" >> "$GITHUB_ENV"
 
+      - name: Verify project version matches tag
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content Coding4Coffee.Basics/Coding4Coffee.Basics.csproj
+          $projectVersion = $project.Project.PropertyGroup.Version
+          if ($projectVersion -ne $env:PACKAGE_VERSION) {
+            throw "Tag version $env:PACKAGE_VERSION does not match project version $projectVersion."
+          }
+
       - name: Pack Basics project
-        run: dotnet pack Coding4Coffee.Basics/Coding4Coffee.Basics.csproj --configuration Release --output ./artifacts -p:Version="$PACKAGE_VERSION"
+        run: |
+          dotnet pack Coding4Coffee.Basics/Coding4Coffee.Basics.csproj --configuration Release --output ./artifacts -p:Version="$PACKAGE_VERSION" -p:GeneratePackageOnBuild=false
+          if [ ! -f "./artifacts/Coding4Coffee.Basics.$PACKAGE_VERSION.nupkg" ]; then
+            echo "Basics package was not created in the artifacts directory." >&2
+            exit 1
+          fi
 
       - name: NuGet login (OIDC to temporary API key)
         uses: NuGet/login@v1
@@ -51,4 +65,4 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Publish to NuGet.org
-        run: dotnet nuget push artifacts/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push "./artifacts/Coding4Coffee.Basics.$PACKAGE_VERSION.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
