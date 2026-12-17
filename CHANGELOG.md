@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The Basics release is prepared as version 2.4.1; WinForms remains at version 2.5.0.
+### Changed
+- Copilot: Documented recurring project decisions, package versioning policy, and return statement formatting.
+
+## [WinForms 2.5.0]
 
 ### Added
 - WinForms: `EnableControlsCommand` and `DisableControlsCommand` for enabling or disabling multiple controls, with synchronous and UI-thread-dispatched asynchronous execution.
@@ -15,8 +18,14 @@ The Basics release is prepared as version 2.4.1; WinForms remains at version 2.5
 - WinForms: Tests and documentation covering control state commands, dispatcher selection, cancellation, and dispatcher lifetime.
 
 ### Changed
-- Basics and WinForms: Updated NuGet package metadata, including repository information, authors, descriptions, and the MIT license expression.
-- Copilot: Documented recurring project decisions, package versioning policy, and return statement formatting.
+- WinForms: Updated NuGet package metadata, including repository information, authors, descriptions, and the MIT license expression.
+
+## [Basics 2.4.1] - 2026-12-17
+
+### Changed
+- Basics: Updated NuGet package metadata, including repository information, authors, descriptions, and the MIT license expression.
+- Basics: Added XML documentation for the directory extension.
+- Basics: Validate package version and artifact in the publishing workflow.
 
 ## Earlier entries (release not recorded)
 
@@ -70,4 +79,6 @@ These entries were already present before version 2.4.0; their release versions 
 - No custom unsafe blocks allowed
 - Comprehensive code review checklist for security
 
-[Unreleased]: https://github.com/forberg-winterfeld/Coding4Coffee/compare/basics-v2.4.0...HEAD
+[Unreleased]: https://github.com/forberg-winterfeld/Coding4Coffee/compare/winforms-v2.5.0...HEAD
+[WinForms 2.5.0]: https://github.com/forberg-winterfeld/Coding4Coffee/compare/winforms-v2.4.0...winforms-v2.5.0
+[Basics 2.4.1]: https://github.com/forberg-winterfeld/Coding4Coffee/compare/basics-v2.4.0...basics-v2.4.1
